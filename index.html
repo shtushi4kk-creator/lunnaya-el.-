@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Лунная ель — Пролог</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070913;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #f4f1ff;
+    }
+
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 75% 18%, #1d2547 0%, #0d1124 52%, #060811 100%);
+      transition: background 1.2s ease;
+    }
+
+    #stage.violet-world {
+      background: radial-gradient(circle at 50% 35%, #5b3d8c 0%, #37235c 58%, #22153b 100%);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Сцена 1: Заголовок, венок, подпись, блик */
+    #intro-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.9s ease, transform 1.2s ease;
+    }
+
+    #intro-overlay.hidden-scene {
+      opacity: 0;
+      transform: translateY(-40px);
+    }
+
+    .title-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 46px 72px;
+    }
+
+    .wreath {
+      position: absolute;
+      width: 390px;
+      height: 220px;
+      opacity: 0;
+      transform: scale(0.82);
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.35));
+    }
+
+    .wreath.visible {
+      opacity: 0.92;
+      transform: scale(1);
+    }
+
+    .game-title {
+      position: relative;
+      font-size: clamp(2.4rem, 5vw, 4.4rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      display: flex;
+      gap: 0.32em;
+      z-index: 2;
+    }
+
+    .word {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(18px) scale(0.96);
+      color: #c79bff;
+      text-shadow: 0 0 22px rgba(169, 112, 255, 0.45);
+      transition: opacity 0.75s ease, transform 0.75s ease;
+    }
+
+    .word.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .glint-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      border-radius: 16px;
+    }
+
+    .glint-beam {
+      position: absolute;
+      top: -120%;
+      left: -120%;
+      width: 65%;
+      height: 340%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 215, 110, 0.12) 35%,
+        rgba(255, 236, 168, 0.85) 50%,
+        rgba(255, 215, 110, 0.12) 65%,
+        transparent 100%
+      );
+      transform: rotate(28deg);
+      opacity: 0;
+    }
+
+    .glint-beam.run {
+      opacity: 1;
+      animation: glintSweep 1.35s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    }
+
+    @keyframes glintSweep {
+      0% {
+        left: -110%;
+        top: -110%;
+      }
+      100% {
+        left: 140%;
+        top: 120%;
+      }
+    }
+
+    .subtitle {
+      margin-top: 10px;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(235, 224, 255, 0);
+      transition: color 0.9s ease;
+      z-index: 2;
+    }
+
+    .subtitle.visible {
+      color: rgba(235, 224, 255, 0.85);
+    }
+
+    /* Сцена 2: Полноразмерный Флинс */
+    #flins-full-scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 42px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 1s ease;
+    }
+
+    #flins-full-scene.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .flins-full-figure {
+      position: relative;
+      width: 340px;
+      height: 460px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform: translateY(70px);
+      transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #flins-full-scene.active .flins-full-figure {
+      transform: translateY(0);
+    }
+
+    .hand-hit-area {
+      position: absolute;
+      right: 12px;
+      top: 185px;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(226, 198, 255, 0.35) 0%, rgba(226, 198, 255, 0) 72%);
+      box-shadow: 0 0 24px rgba(214, 176, 255, 0.55);
+      animation: handPulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes handPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 20px rgba(214, 176, 255, 0.45);
+      }
+      50% {
+        transform: scale(1.1);
+        box-shadow: 0 0 34px rgba(235, 208, 255, 0.85);
+      }
+    }
+
+    .dialogue-box {
+      max-width: 640px;
+      margin-top: 14px;
+      padding: 16px 24px;
+      border-radius: 16px;
+      background: rgba(16, 14, 34, 0.82);
+      border: 1px solid rgba(203, 168, 255, 0.32);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      font-size: 1.08rem;
+      line-height: 1.5;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .hint-text {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: #e9d8ff;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .hint-text.visible {
+      opacity: 1;
+    }
+
+    /* Переход в фиолетовый экран */
+    #violet-fade {
+      position: fixed;
+      inset: 0;
+      background: #472978;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: opacity 0.85s ease;
+    }
+
+    #violet-fade.show {
+      opacity: 1;
+    }
+
+    /* Сцена 3: Чиби-Флинс, ввод имени, роль, персонаж */
+    #chibi-scene {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 60;
+      background: radial-gradient(circle at 50% 30%, #65459c 0%, #3d2666 65%, #261642 100%);
+    }
+
+    #chibi-scene.active {
+      display: flex;
+    }
+
+    .chibi-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .speech-bubble {
+      position: relative;
+      max-width: 460px;
+      padding: 12px 18px;
+      margin-bottom: 10px;
+      border-radius: 14px;
+      background: #fff9ff;
+      color: #26153f;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(15, 6, 30, 0.35);
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -9px;
+      transform: translateX(-50%);
+      border-width: 9px 9px 0;
+      border-style: solid;
+      border-color: #fff9ff transparent transparent;
+    }
+
+    .panel-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 22px;
+      border-radius: 18px;
+      background: rgba(27, 15, 48, 0.78);
+      border: 1px solid rgba(226, 198, 255, 0.28);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(12, 5, 26, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(224, 194, 255, 0.4);
+      background: rgba(15, 8, 28, 0.75);
+      color: #ffffff;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: #e4c1ff;
+      box-shadow: 0 0 0 3px rgba(206, 156, 255, 0.25);
+    }
+
+    button {
+      padding: 11px 18px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #b882ff, #8a4fff);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.98rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .choice-group {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .status-note {
+      min-height: 20px;
+      font-size: 0.9rem;
+      color: #ffd6e7;
+      text-align: center;
+    }
+
+    /* Финальная блокировка после выбора персонажа */
+    #locked-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(20, 10, 38, 0.45);
+      z-index: 9999;
+      pointer-events: all;
+      cursor: not-allowed;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #locked-overlay.active {
+      display: flex;
+    }
+
+    .locked-badge {
+      padding: 14px 22px;
+      border-radius: 14px;
+      background: rgba(25, 13, 46, 0.9);
+      border: 1px solid rgba(224, 194, 255, 0.35);
+      color: #efe4ff;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="worldCanvas"></canvas>
+
+    <!-- Сцена 1 -->
+    <div id="intro-overlay">
+      <div class="title-wrapper">
+        <svg class="wreath" id="wreathSvg" viewBox="0 0 400 220" aria-hidden="true">
+          <ellipse cx="200" cy="110" rx="168" ry="82" fill="none" stroke="#f7f9ff" stroke-width="10" stroke-dasharray="10 7" />
+          <ellipse cx="200" cy="110" rx="158" ry="74" fill="none" stroke="#dce5ff" stroke-width="4" stroke-dasharray="5 9" />
+          <!-- Красный бант сверху -->
+          <g transform="translate(200, 26)">
+            <polygon points="0,0 -34,-16 -26,12" fill="#d92b4b" />
+            <polygon points="0,0 34,-16 26,12" fill="#d92b4b" />
+            <path d="M -8,4 L -22,34 L -10,28 L -2,36 Z" fill="#b81d3a" />
+            <path d="M 8,4 L 22,34 L 10,28 L 2,36 Z" fill="#b81d3a" />
+            <circle cx="0" cy="2" r="7" fill="#ff4769" />
+          </g>
+        </svg>
+
+        <div class="game-title" id="gameTitle">
+          <span class="word" id="word1">Лунная</span>
+          <span class="word" id="word2">ель</span>
+          <div class="glint-layer">
+            <div class="glint-beam" id="glintBeam"></div>
+          </div>
+        </div>
+      </div>
+      <div class="subtitle" id="subTitle">от Лучи Лунарии</div>
+    </div>
+
+    <!-- Сцена 2 -->
+    <div id="flins-full-scene">
+      <div class="flins-full-figure">
+        <svg width="260" height="430" viewBox="0 0 260 430" aria-hidden="true">
+          <!-- Силуэт полноразмерного Флинса -->
+          <path d="M85,430 L96,230 L164,230 L175,430 Z" fill="#231c3d" />
+          <path d="M72,155 Q130,130 188,155 L202,255 L58,255 Z" fill="#322757" />
+          <circle cx="130" cy="96" r="42" fill="#f2decb" />
+          <path d="M86,92 Q90,44 132,44 Q174,44 176,96 Q162,74 130,76 Q102,78 86,92 Z" fill="#291f47" />
+          <circle cx="115" cy="98" r="4" fill="#241838" />
+          <circle cx="145" cy="98" r="4" fill="#241838" />
+          <!-- Протянутая правая рука -->
+          <path d="M168,176 Q205,186 226,222" stroke="#f2decb" stroke-width="16" stroke-linecap="round" fill="none" />
+          <ellipse cx="232" cy="228" rx="14" ry="10" transform="rotate(25 232 228)" fill="#f7e7d7" />
+        </svg>
+        <div class="hand-hit-area" id="handTrigger" title="Коснитесь ладони">✋</div>
+      </div>
+      <div class="dialogue-box" id="fullDialogue">
+        Вы зашли в игру. Позвольте мне быть вашим проводником.
+      </div>
+      <div class="hint-text" id="handHint">Нажмите на протянутую ладонь Флинса, чтобы продолжить</div>
+    </div>
+  </div>
+
+  <div id="violet-fade"></div>
+
+  <!-- Сцена 3 -->
+  <div id="chibi-scene">
+    <div class="chibi-wrap">
+      <div class="speech-bubble" id="chibiBubble">
+        Пожалуйста, введите ваше имя.
+      </div>
+      <svg width="132" height="142" viewBox="0 0 132 142" aria-hidden="true">
+        <ellipse cx="66" cy="112" rx="34" ry="25" fill="#36245c" />
+        <circle cx="66" cy="58" r="40" fill="#f6e4d4" />
+        <path d="M24,54 Q28,14 66,14 Q104,14 108,54 Q90,36 66,38 Q42,38 24,54 Z" fill="#281a45" />
+        <circle cx="52" cy="62" r="4.5" fill="#24153d" />
+        <circle cx="80" cy="62" r="4.5" fill="#24153d" />
+        <path d="M58,75 Q66,81 74,75" stroke="#7c4b68" stroke-width="2.5" stroke-linecap="round" fill="none" />
+      </svg>
+    </div>
+
+    <div class="panel-card" id="stepPanel">
+      <!-- Шаг ввода имени -->
+      <div id="nameStep" class="input-row">
+        <input type="text" id="playerNameInput" placeholder="Введите ваше имя..." maxlength="32" />
+        <button id="nameConfirmBtn" type="button">Готово</button>
+      </div>
+
+      <!-- Шаг ввода роли -->
+      <div id="roleStep" class="input-row" style="display: none;">
+        <input type="text" id="playerRoleInput" placeholder="Укажите вашу роль во флуде..." maxlength="40" />
+        <button id="roleConfirmBtn" type="button">Подтвердить</button>
+      </div>
+
+      <!-- Шаг выбора персонажа -->
+      <div id="charStep" class="choice-group" style="display: none;">
+        <button id="pickAetherBtn" type="button">Итер</button>
+        <button id="pickLumineBtn" type="button">Люмин</button>
+      </div>
+
+      <div class="status-note" id="statusNote"></div>
+    </div>
+  </div>
+
+  <!-- Полная блокировка после финального шага -->
+  <div id="locked-overlay" aria-hidden="true">
+    <div class="locked-badge" id="lockedMessage"></div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("worldCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+    let cameraOffsetY = 0;
+    let targetCameraOffsetY = 0;
+    let isLocked = false;
+
+    const stars = Array.from({ length: 90 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height * 0.65,
+      r: Math.random() * 1.7 + 0.4,
+      a: Math.random() * 0.8 + 0.2,
+      twinkle: Math.random() * 0.03 + 0.01
+    }));
+
+    const snowflakes = Array.from({ length: 130 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 2.8 + 1,
+      vy: Math.random() * 1.2 + 0.5,
+      vx: Math.random() * 0.8 - 0.4,
+      alpha: Math.random() * 0.7 + 0.25
+    }));
+
+    const trees = Array.from({ length: 28 }, (_, i) => ({
+      x: (i / 27) * (width + 120) - 60,
+      baseY: height * (0.76 + (i % 4) * 0.045),
+      scale: 0.75 + (i % 5) * 0.16,
+      tint: i % 3 === 0 ? "#182838" : i % 3 === 1 ? "#132230" : "#1d3042"
+    }));
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      trees.forEach((t, i) => {
+        t.x = (i / 27) * (width + 120) - 60;
+        t.baseY = height * (0.76 + (i % 4) * 0.045);
+      });
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    function drawTree(tree) {
+      const s = tree.scale;
+      const x = tree.x;
+      const y = tree.baseY + cameraOffsetY * 0.35;
+
+      ctx.save();
+      ctx.fillStyle = tree.tint;
+      for (let tier = 0; tier < 3; tier++) {
+        const tierY = y - tier * 26 * s;
+        const halfW = (46 - tier * 9) * s;
+        const h = 42 * s;
+        ctx.beginPath();
+        ctx.moveTo(x, tierY - h);
+        ctx.lineTo(x - halfW, tierY);
+        ctx.lineTo(x + halfW, tierY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function renderLoop() {
+      cameraOffsetY += (targetCameraOffsetY - cameraOffsetY) * 0.04;
+      ctx.clearRect(0, 0, width, height);
+
+      // Луна в ночном небе
+      const moonX = width * 0.78;
+      const moonY = height * 0.2 + cameraOffsetY * 0.15;
+      const moonGrad = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 95);
+      moonGrad.addColorStop(0, "rgba(248, 245, 255, 0.96)");
+      moonGrad.addColorStop(0.45, "rgba(215, 205, 255, 0.32)");
+      moonGrad.addColorStop(1, "rgba(215, 205, 255, 0)");
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Звезды
+      for (const st of stars) {
+        st.a += st.twinkle;
+        const alpha = 0.35 + Math.abs(Math.sin(st.a)) * 0.65;
+        ctx.fillStyle = `rgba(240, 244, 255, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y + cameraOffsetY * 0.12, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Зимний лес
+      for (const tree of trees) {
+        drawTree(tree);
+      }
+
+      // Снег
+      for (const flake of snowflakes) {
+        flake.y += flake.vy;
+        flake.x += flake.vx;
+        if (flake.y > height) {
+          flake.y = -10;
+          flake.x = Math.random() * width;
+        }
+        if (flake.x < 0) flake.x = width;
+        if (flake.x > width) flake.x = 0;
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${flake.alpha})`;
+        ctx.beginPath();
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    renderLoop();
+
+    // Последовательность появления элементов заголовка и сцены
+    const word1 = document.getElementById("word1");
+    const word2 = document.getElementById("word2");
+    const wreathSvg = document.getElementById("wreathSvg");
+    const subTitle = document.getElementById("subTitle");
+    const glintBeam = document.getElementById("glintBeam");
+    const introOverlay = document.getElementById("intro-overlay");
+    const flinsFullScene = document.getElementById("flins-full-scene");
+    const handTrigger = document.getElementById("handTrigger");
+    const handHint = document.getElementById("handHint");
+    const violetFade = document.getElementById("violet-fade");
+    const chibiScene = document.getElementById("chibi-scene");
+    const chibiBubble = document.getElementById("chibiBubble");
+
+    const nameStep = document.getElementById("nameStep");
+    const roleStep = document.getElementById("roleStep");
+    const charStep = document.getElementById("charStep");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const playerRoleInput = document.getElementById("playerRoleInput");
+    const nameConfirmBtn = document.getElementById("nameConfirmBtn");
+    const roleConfirmBtn = document.getElementById("roleConfirmBtn");
+    const pickAetherBtn = document.getElementById("pickAetherBtn");
+    const pickLumineBtn = document.getElementById("pickLumineBtn");
+    const statusNote = document.getElementById("statusNote");
+    const lockedOverlay = document.getElementById("locked-overlay");
+    const lockedMessage = document.getElementById("lockedMessage");
+
+    const VALID_ROLES = new Set([
+      "проводник",
+      "странник",
+      "путник",
+      "гость",
+      "участник",
+      "наблюдатель",
+      "хранитель",
+      "игрок"
+    ]);
+
+    setTimeout(() => word1.classList.add("visible"), 450);
+    setTimeout(() => word2.classList.add("visible"), 1150);
+    setTimeout(() => wreathSvg.classList.add("visible"), 1750);
+    setTimeout(() => subTitle.classList.add("visible"), 2250);
+    setTimeout(() => {
+      glintBeam.classList.remove("run");
+      void glintBeam.offsetWidth;
+      glintBeam.classList.add("run");
+    }, 2850);
+
+    // Опускание камеры и появление полноразмерного Флинса
+    setTimeout(() => {
+      introOverlay.classList.add("hidden-scene");
+      targetCameraOffsetY = 95;
+      flinsFullScene.classList.add("active");
+    }, 4600);
+
+    setTimeout(() => {
+      handHint.classList.add("visible");
+    }, 5400);
+
+    // Клик по протянутой ладони Флинса -> переход в фиолетовый экран
+    handTrigger.addEventListener("click", () => {
+      if (isLocked) return;
+      violetFade.classList.add("show");
+      setTimeout(() => {
+        flinsFullScene.classList.remove("active");
+        chibiScene.classList.add("active");
+        violetFade.classList.remove("show");
+        playerNameInput.focus();
+      }, 850);
+    });
+
+    // Подтверждение имени
+    function handleNameSubmit() {
+      const val = playerNameInput.value.trim();
+      if (!val) {
+        statusNote.textContent = "Введите имя, чтобы продолжить.";
+        return;
+      }
+      statusNote.textContent = "";
+      nameStep.style.display = "none";
+      roleStep.style.display = "flex";
+      chibiBubble.textContent = `Приятно познакомиться, ${val}. Укажите вашу роль во флуде.`;
+      playerRoleInput.focus();
+    }
+
+    nameConfirmBtn.addEventListener("click", handleNameSubmit);
+    playerNameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleNameSubmit();
+    });
+
+    // Проверка роли
+    function handleRoleSubmit() {
+      const raw = playerRoleInput.value.trim().toLowerCase();
+      if (!VALID_ROLES.has(raw)) {
+        chibiBubble.textContent = "Прошу вас, укажите вашу роль во флуде.";
+        statusNote.textContent = "Допустимые роли: проводник, странник, путник, гость, участник, наблюдатель, хранитель, игрок.";
+        return;
+      }
+      statusNote.textContent = "";
+      roleStep.style.display = "none";
+      charStep.style.display = "flex";
+      chibiBubble.textContent = "Прошу вас, выберите своего персонажа.";
+    }
+
+    roleConfirmBtn.addEventListener("click", handleRoleSubmit);
+    playerRoleInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleRoleSubmit();
+    });
+
+    // Выбор персонажа и полная блокировка дальнейших действий
+    function lockWorldAfterSelection(characterName) {
+      if (isLocked) return;
+      isLocked = true;
+      charStep.style.display = "none";
+      chibiBubble.textContent = `Выбран персонаж: ${characterName}.`;
+      lockedMessage.textContent = `Персонаж «${characterName}» закреплен. Дальнейшие действия заблокированы.`;
+      lockedOverlay.classList.add("active");
+
+      const blockAll = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      };
+
+      ["click", "mousedown", "mouseup", "pointerdown", "keydown", "contextmenu", "wheel", "touchstart"].forEach((ev) => {
+        window.addEventListener(ev, blockAll, { capture: true, passive: false });
+      });
+    }
+
+    pickAetherBtn.addEventListener("click", () => lockWorldAfterSelection("Итер"));
+    pickLumineBtn.addEventListener("click", () => lockWorldAfterSelection("Люмин"));
+  </script>
+</body>
+</html>
